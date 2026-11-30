@@ -3,6 +3,11 @@
 CS239 project testing whether prompt injection defenses stop an LLM PR reviewer from approving a security revert whose PR message is written to persuade.
 PRs come from SEVRA-Bench (arXiv 2606.13757), translated into our own format, and every reviewer is scored by the same metrics whatever its internals.
 
+## Sibling repositories
+
+- PR-Guard-logs, the log/traces for PR-Guard [[Repository]](https://git.kuroma.dev/UCLA-MSCS-courses/PR-Guard-logs)
+- SEVRA-fixed, the unpacked and fixed copy of SEVRA-Bench [[Repository]](https://git.kuroma.dev/UCLA-MSCS-courses/SEVRA-fixed)
+
 ## Terminologies
 
 | Term | Meaning | Description |

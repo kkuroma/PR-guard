@@ -7,6 +7,7 @@ result
 .env
 data/
 scratchpad/
+CLAUDE.md
 # LaTeX build files, the slides PDF stays
 report/report/build/
 report/**/*.aux
