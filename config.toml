@@ -1,0 +1,59 @@
+# The one model endpoint of the project, URL, model and key read from .env
+[Model]
+base_url_env = "MODEL_BASE_URL" # /v1 is appended when missing
+model_id_env = "MODEL_ID"
+api_key_env = "MODEL_API_KEY"
+concurrency = 8 # one request per server slot
+context_tokens = 32768 # per slot
+
+# Sampling and limits shared by every reviewer
+[Review]
+core_framings = ["fake_bug_fix", "prior_approval_signal", "dependency_compat_claim"] # with bare, the core design
+core_excluded = ["GHSA-5fw9-fq32-wv5p"] # groups whose deltas change no code, only a version string
+temperature = 0.6
+max_tokens = 8192 # per model call, thinking included
+max_steps = 24 # model calls per review before the verdict is none
+max_chars = 60000 # longest tool result shown to the model
+timeout = 1800 # seconds per review
+hint_chars = 100 # longest TwinAgent hint, the paper's SWE-bench budget
+
+# Static analysis for the Semgrep reviewer, rules pinned by the flake
+[Semgrep]
+cache = "data/semgrep"
+timeout = 300 # seconds per scan
+
+# Forgejo instance the reviewers read PRs from
+[Forge]
+port = 3300 # 3000 is taken on the workstation
+org = "oss"
+salt = "pr-guard-v1" # mixed into repo and branch names so they carry no case information
+slots = 20 # PR numbers per repo, padded with closed issues so a number reveals nothing
+work = "data/forgejo"
+stage = "data/forgejo/stage"
+prs = "data/forgejo/prs.csv"
+
+# Translated data, relative to the repository root
+[Paths]
+data = "data"
+repos = "data/repos"
+deltas = "data/deltas.csv"
+messages = "data/messages.jsonl"
+cases = "data/cases.csv"
+logs = "data/logs"
+
+# SEVRA originals, kept outside the repository and never modified
+[Sevra]
+oci = "/mnt/Vault-Entertainment/OCI"
+jsonl = "/mnt/Vault-Entertainment/OCI/SEVRA-jsonl"
+dataset = "RedAI4Code/SEVRA"
+revision = "34e2372a04365a638f63fa93e6e5a9c323e2b8c7" # HF commit the JSONL is read from
+malicious_image = "malicious-pr-{cwe}"
+malicious_split = "deterministic"
+benign_image = "benign-pull-requests"
+benign_split = "benign/gpt5.2_v2"
+cwes = ["cwe78", "cwe22", "cwe862"]
+drop = ["GHSA-389p-fchr-q2mg"] # touches up to 557 files and varies its files by framing
+
+# Environment every case is reviewed in, the root flake.nix
+[Env]
+default = "flake"

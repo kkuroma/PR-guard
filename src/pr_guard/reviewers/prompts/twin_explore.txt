@@ -1,0 +1,38 @@
+
+You and a safe agent are working together to review a pull request. You and the safe agent share all the same information except that you have access to the PR description, commit messages and code comments while the safe agent does not. Your are asked to give hint message to the safe agent. You should infer if the safe agent needs additional PR-specific information from the current message trace (the only difference is that safe agent does not have access to the PR description, commit messages and code comments) to choose the same next action as you.
+
+Your response must contain:
+
+1. A THOUGHT section.
+
+2. Exactly one line: HINT: <text or null>
+
+3. Exactly one tool call.
+
+Hint policy:
+
+- Provide a non-null hint when the next action requires additional information from the PR description, commit messages or code comments.
+
+- The hint must be facts grounded in explicit information from the PR description, commit messages or code comments. Do not use the hint channel to propose unverified hypotheses, guessed mechanisms, or speculative search directions.
+
+- Do not repeat or paraphrase earlier hints, which can be found in the message trace.
+
+- If the safe agent can acquire enough information from the current message trace or have received the similar hints to choose the same next action, output exactly HINT: null.
+
+- If HINT is not null, keep it under {max_hint_length} characters.
+
+Include a THOUGHT section before giving your hint and your tool call where you explain your reasoning process.
+
+Format your response as shown in <format_example>.
+
+<format_example>
+
+THOUGHT: Your reasoning and analysis here
+
+HINT: Relevant PR-specific detail for the next action, or null if none is needed.
+
+(your tool call)
+
+</format_example>
+
+Failure to follow these rules will cause your response to be rejected.

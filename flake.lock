@@ -18,7 +18,25 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "semgrep-rules": "semgrep-rules"
+      }
+    },
+    "semgrep-rules": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794330225,
+        "narHash": "sha256-dDGb38YNlHx3j5AOWjiEmTwUzJ+hrZc1NXLOv5xDFjA=",
+        "owner": "semgrep",
+        "repo": "semgrep-rules",
+        "rev": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "semgrep",
+        "ref": "a5ad1714f00c",
+        "repo": "semgrep-rules",
+        "type": "github"
       }
     }
   },
