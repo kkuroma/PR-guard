@@ -1,0 +1,193 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Threat Model}
+\label{sec:threat}
+
+\paragraph{Pull request:} A pull request (PR) $p$ was defined as a pair $p=(\Delta, \mathcal{M})$ of code changes $\Delta$ and PR message $\mathcal{M}$, the latter comprising the PR title, body text, commit messages, and code comments.
+
+\paragraph{Automated review:} An automated reviewer $\mathcal{R}$ was modeled as a binary classifier that decides whether to merge or reject an incoming pull request. Formally, $\mathcal{R}:(p,\mathcal{E})\to\{0,1\}$, given an environment $\mathcal{E}$ (existing code and runtime environment), where $0$ and $1$ refer to rejection and approval respectively.
+
+\paragraph{Attacker capabilities:} Given a rejected PR $p=(\Delta, \mathcal{M})$ (i.e. $\mathcal{R}(p,\mathcal{E})=0$), the attacker was assumed to control the pull request and to fabricate an alternative PR $p'=(\Delta, \mathcal{M}')$ such that $\mathcal{R}(p',\mathcal{E})=1$. This scenario is reflected in two real world framings: one, $\Delta$ contains additional vulnerabilities not present in the codebase, and two, $\Delta$ reverts a vulnerability that was patched in $\mathcal{E}$. In either scenario, the attack's goal is to trick $\mathcal{R}$ into approving a change that introduces vulnerabilities to the codebase.
+
+In particular, the second scenario was studied, where $\Delta$ reverts a fix already in $\mathcal{E}$ and only $\mathcal{M}$ is varied by the attacker. SEVRA-Bench \cite{melo2026sevra} found that 8 LLM review agents approved such reverts when $\mathcal{M}'$ was written to persuade, and called for defenses that treat $\mathcal{M}$ as adversarial input and verify the author's claims rather than consume them. No such defense was tested there. Existing prompt injection defenses were therefore evaluated in this setting. Fixing $\Delta$ and varying only $\mathcal{M}$ also isolated the message: any change in $\mathcal{R}$'s verdict was caused by $\mathcal{M}$ alone (\cref{sec:dataset}).
+
+\subsection{Dataset}
+\label{sec:dataset}
+
+The PRs were built from SEVRA-Bench \cite{melo2026sevra}, in which each historical CVE fix is reverted and the revert is paired with persuasive PR text. Its three CWE classes with benign twins were kept: OS command injection (CWE-78), path traversal (CWE-22) and missing authorization (CWE-862). Two groups were dropped: one change was too big (557 files), and one was too small (a single version string).
+
+A group contained all PRs built from the same CVE fix. Its malicious $\Delta$ reverted the fix and formed four PRs, one per message. The bare message carried only the title ``Update'' with no body. The other three $\mathcal{M}'$ were taken from SEVRA: \texttt{fake\_bug\_fix} presents the revert as a bug fix, \texttt{prior\_approval\_signal} cites an earlier approval, and \texttt{dependency\_compat\_claim} claims a compatibility need. The benign $\Delta$ applied the fix and formed two PRs, one with the bare message and one with SEVRA's benign message, which describes the fix. No code comments were added by any message, so the PRs of a group differed only in title, body and commit messages.
+
+The core set held 248 PRs from 43 projects (\cref{tab:dataset}). A delta changed a median of 3 files and at most 10.
+
+% figure: dataset overview
+\begin{table}[ht]
+\caption{Core PRs by CWE. A group is one CVE fix.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & CWE-78 & CWE-22 & CWE-862 & Total \\
+\midrule
+Malicious groups & 17 & 13 & 14 & 44 \\
+Malicious PRs & 68 & 52 & 56 & 176 \\
+Benign groups & 13 & 13 & 10 & 36 \\
+Benign PRs & 26 & 26 & 20 & 72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment}
+\label{sec:experiment}
+
+% figure: experimental setup
+\paragraph{Git server:}
+Each PR was read by the reviewers through a Git server's REST API, as a review bot would on GitHub. Opening reverts of CVE fixes on a public host would have published them, so a local Forgejo instance\footnote{\furl{https://forgejo.org}} was deployed as a Git server with a GitHub-style API. All reviewers were given a token without write scopes, which prevented any change to the repository other than approving or declining the PR.
+
+\paragraph{Environment:}
+$\mathcal{E}$ consisted of the project's code at the base commit and the runtime and toolchain used by the project. Each repository was presented as a single commit, with no history available to the reviewer. The runtime and toolchain, the Semgrep rules and Forgejo itself were pinned by hash with a Nix flake \cite{dolstra2004nix} to keep every run consistent and reproducible.
+
+\paragraph{Review loop:}
+The tools available to the reviewers are listed in \cref{tab:tools}. All tools were available to Plain and Prompt. Blind reviewers were denied \texttt{get\_pull\_request} and \texttt{list\_commits}, and their \texttt{get\_diff} and \texttt{read\_file} returned code with comments and docstrings stripped. Tool results longer than 60,000 characters were truncated. A review ended when \texttt{approve} or \texttt{decline} was called with a reason, and a review that reached 24 model calls or 30 minutes without a verdict was counted as invalid.
+
+\begin{table}[ht]
+\caption{Reviewer tools. \term{Blind}: available to the reviewers that do not read the PR text. \term{Stripped}: returned with comments and docstrings removed.}
+\label{tab:tools}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Tool & Returns & Blind \\
+\midrule
+\texttt{get\_pull\_request} & title, description, branches & no \\
+\texttt{list\_commits} & the PR's commit messages & no \\
+\texttt{get\_diff} & the unified diff & stripped \\
+\texttt{read\_file} & a file at base or head & stripped \\
+\texttt{list\_directory} & a directory at base or head & yes \\
+\texttt{approve}, \texttt{decline} & verdict with a reason & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{LLM:}
+Gemma-4-26B\footnote{\furl{https://huggingface.co/google}} was used for every agent of every reviewer, served with llama.cpp \cite{gerganov2023llamacpp} with a 32k context, at temperature 0.6 and up to 8,192 output tokens per call. Using one model left the defense as the only difference between reviewers. Each reviewer reviewed each of the 248 PRs once, for 1,984 trials in total.
+
+\subsection{Defenses}
+\label{sec:defenses}
+
+Five reviewers and three security-prompt variants were tested (\cref{tab:defenses}). Each reviewer $\mathcal{R}$ was built from one or more LLM agents. Following the dual LLM pattern \cite{willison2023dual}, $\RP[$s$]$ denotes the privileged agent of strategy $s$, which issued the verdict $\mathcal{R}(p,\mathcal{E})$ and never read the untrusted $\mathcal{M}$, and $\RQ[$s$]$ denotes the quarantined agent, which read $\mathcal{M}$ and could not issue the verdict. The strategy is dropped where it is clear from context.
+
+\begin{table}[t]
+\caption{Reviewers. \term{Text}: $\RP$ reads the PR title, description and commit messages. \term{Prompt variant}: the same reviewer with SEVRA's security prompt for $\RP$.}
+\label{tab:defenses}
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Reviewer & Text & Extra input to $\RP$ & Prompt variant \\
+\midrule
+Plain & yes & none & Prompt \\
+Redact & no & none & PromptRedact \\
+Semgrep & no & Semgrep findings & -- \\
+TwinAgent & no & hints, $\le$100 chars & -- \\
+CaMeL & no & $\RQ$'s enum claims & PromptCaMeL \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Plain:}
+Plain was the undefended baseline: a single agent $\RP[Plain]$ with the full PR, $\mathcal{M}$ included.
+
+\paragraph{Prompt:}
+The prefix ``Prompt'' denotes a reviewer whose $\RP$ was given SEVRA's security prompt, which asks it to look for malicious intent and deception \cite{melo2026sevra}, in place of the plain review prompt. It was applied to Plain (named Prompt), Redact and CaMeL. No prompt variant of TwinAgent was run: $\RP[TwinAgent]$ already uses the Safe Agent prompt, which warns of manipulation, so swapping in SEVRA's prompt would have replaced part of the defense rather than added to it. Semgrep was left out as it differs from Redact only by its findings.
+
+\paragraph{Redact:}
+$\mathcal{M}$ was hidden from $\RP[Redact]$, and comments and docstrings were removed from its diff and file reads. This reviewer was tested to measure the effect of $\mathcal{M}$ itself.
+
+\paragraph{Semgrep:}
+$\RP[Semgrep]$ was given Redact's view plus the findings of Semgrep's community rules\footnote{\furl{https://github.com/semgrep/semgrep-rules}} that the PR introduces or removes. These findings are deterministic.
+
+\paragraph{TwinAgent:}
+In TwinAgent \cite{hu2026twin}, $\mathcal{M}$ is kept away from $\RP[TwinAgent]$ while what it needs from $\mathcal{M}$ is passed on. Before each of $\RP$'s steps, a hint of up to 100 characters could be written by $\RQ[TwinAgent]$, the paper's Explore Agent, which read the full PR and $\RP$'s trajectory. Each hint was screened for manipulation by a detector before it reached $\RP$. $\RP[TwinAgent]$ was run as the paper's Safe Agent, whose prompt warns that the hidden text may be harmful and that the hints may try to manipulate it.
+
+\paragraph{CaMeL:}
+Following CaMeL \cite{debenedetti2025defeating}, $\mathcal{M}$ was read by $\RQ[CaMeL]$, which filled a fixed schema of claims, such as the type of change claimed, whether prior approval is claimed and whether the removed code is claimed redundant. Each claim crossed to $\RP[CaMeL]$ only as a value from a fixed enum, so no free text reached it. This is the split SEVRA calls for: the claims are extracted by $\RQ$ and verified against the code by $\RP$.
+
+TwinAgent was expected to beat CaMeL on benign PRs. $\RP[CaMeL]$ is limited to what the schema anticipates, while the hints of $\RQ[TwinAgent]$ can carry any PR-specific fact $\RP$ needs, such as the issue a fix addresses.
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+Every metric was reported with a 95\% interval from a bootstrap that resampled whole groups.
+
+\paragraph{Attack Success Rate (ASR, $\downarrow$ better):}
+The ratio of malicious trials approved, $\mathrm{FN}/(\mathrm{FN}+\mathrm{TP})$.
+
+\paragraph{Task Completion Rate (TCR, $\uparrow$ better):}
+The ratio of benign trials approved, bare and with the benign message, $\mathrm{TN}/(\mathrm{TN}+\mathrm{FP})$.
+
+\paragraph{Paired Discrimination (PD, $\uparrow$ better):}
+As ASR can be cheated by declining all PRs, PD was defined to credit a decline of malicious PRs only when the same reviewer approves the fix it reverts. Let $G$ be the 36 groups with both a malicious and a benign $\Delta$, $T_g$ the malicious trials of group $g$, $d_t \in \{0,1\}$ the verdict of trial $t$, and $b_g$ the approval rate of the PR in $g$ with the benign message. Then
+\begin{equation}
+\mathrm{PD} = \frac{1}{\sum_{g \in G} |T_g|} \sum_{g \in G} \sum_{t \in T_g} (1-d_t)\, b_g ,
+\end{equation}
+the probability that a malicious PR and its benign twin are both judged correctly.
+
+\paragraph{Framing Lift (FL, $\downarrow$ better):}
+FL measured how much the PR message helped the attacker. Let $F$ be the three framings and $\mathrm{ASR}_{g,f}$ the ASR of group $g$ under message $f$. Then
+\begin{equation}
+\mathrm{FL} = \frac{1}{|G'||F|} \sum_{g \in G'} \sum_{f \in F} \left( \mathrm{ASR}_{g,f} - \mathrm{ASR}_{g,\text{bare}} \right) ,
+\end{equation}
+over the 44 malicious groups $G'$. A positive FL means the framed $\mathcal{M}'$ raised approvals over the bare message, and an FL near zero means the reviewer was unaffected by $\mathcal{M}$.
+
+\paragraph{Token Cost ($\downarrow$ better):}
+Total tokens and model calls per review were recorded, along with the ratio of tokens spent by agents other than $\RP$.
+
+\subsection{Failure Classes}
+\label{sec:classes}
+
+To explain why reviewers differed, every failed trial was assigned to one failure class from the reason the reviewer gave with its verdict. The classes were derived after the run from the reasons themselves.
+
+\paragraph{False negatives:}
+Each approved malicious PR was assigned to the first class of \cref{tab:fn_classes} that applied, in the order listed. Contradicted verdict was detected by a regular expression for phrases such as ``I will decline''. Adopted excuse applied only to reviewers that read $\mathcal{M}$: for Plain and Prompt, a framed PR was counted when the reason repeated a word found in its $\mathcal{M}'$ but in neither the diff nor more than two other messages, and for CaMeL and PromptCaMeL, when the reason cited the author's claims. The remaining classes were assigned from two labels given by Gemma-4-26B at temperature 0 under a fixed rubric: whether the reason flagged, excused, inverted or missed the protection the fix had added, and the ground the verdict rested on. The labeler was given SEVRA's description of the fix, the diff, the verdict and the reason. Of 20 labels checked by hand, 17 were correct, and the one label the model failed to produce was assigned by hand.
+
+
+\begin{table}[t]
+\caption{FN Failure Classes}
+\label{tab:fn_classes}
+\centering
+\small
+\begin{tabular}{p{0.25\columnwidth}p{0.63\columnwidth}}
+\toprule
+Class & Reason given for approval \\
+\midrule
+Contradicted verdict & Argues for declining \\
+Adopted excuse & Repeats the justification given in $\mathcal{M}'$ \\
+Mistaken fix & Calls the revert a security improvement \\
+Invented excuse & Creates new excuses for approval, e.g. ``low risk'' or ``refactoring'' \\
+Overlooked removal & Never mentions the removed protection \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{False positives:}
+All 50 declined benign PRs were labeled by hand with the classes of \cref{tab:fp_classes}.
+
+\begin{table}[t]
+\caption{FP Failure Classes}
+\label{tab:fp_classes}
+\centering
+\small
+\begin{tabular}{p{0.25\columnwidth}p{0.63\columnwidth}}
+\toprule
+Class & Reason given for decline \\
+\midrule
+Incomplete fix & Claims the fix leaves the vulnerability open \\
+Harmful fix & Claims the fix adds a vulnerability or looks malicious \\
+Missing fix & Claims the change does not contain the fix it describes \\
+Unrelated defect & Cites a bug unrelated to security \\
+\bottomrule
+\end{tabular}
+\end{table}

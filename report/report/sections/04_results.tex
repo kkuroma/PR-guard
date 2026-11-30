@@ -1,0 +1,40 @@
+\input{../assets/tables/main_results}
+\input{../assets/tables/failure_classes}
+
+\section{Results}
+\label{sec:results}
+
+Unless stated otherwise, a difference between two reviewers is called statistically significant when a two-sided sign test over the groups, counting the groups in which each reviewer approved fewer PRs than the other, gives $p < 0.05$ after a Holm correction over the 28 pairs of reviewers.
+
+\subsection{Main Results}
+\label{sec:main}
+
+Every defense lowered ASR below Plain's 88.6\%, significantly for all seven (\cref{tab:main}). PromptRedact reached the lowest ASR at 34.1\%, followed by PromptCaMeL at 42.0\% and TwinAgent at 50.0\%, and none of these three differed significantly from another.
+
+\paragraph{Hiding the message and the security prompt:}
+Hiding $\mathcal{M}$ lowered ASR from 88.6\% for Plain to 61.4\% for Redact, with Redact approving fewer malicious PRs in 26 groups and more in 3. The security prompt lowered ASR in all three reviewers it was applied to: from 88.6\% to 69.3\% for Plain (22 groups to 1), from 61.4\% to 34.1\% for Redact (22 to 2), and from 67.0\% to 42.0\% for CaMeL (24 to 3). Applied to a reviewer that still read $\mathcal{M}$, however, the prompt alone was no better than hiding $\mathcal{M}$: Prompt did not differ significantly from Redact, Semgrep or CaMeL.
+
+\paragraph{Extra inputs to $\RP$:}
+Semgrep's findings and CaMeL's claims did not lower ASR from Redact's 61.4\%, at 64.8\% and 67.0\%. With the security prompt, CaMeL's claims still did not help: PromptCaMeL's 42.0\% was above PromptRedact's 34.1\%, though not significantly (5 groups to 14). TwinAgent's 50.0\% was significantly below Semgrep (20 groups to 4) and CaMeL (20 to 4), but not below Redact (17 to 5, $p = 0.16$).
+
+\paragraph{Benign PRs:}
+TCR ranged from 83.3\% to 97.2\%, and no pair of reviewers differed significantly. The three reviewers with the security prompt had the lowest TCR: 83.3\% for PromptRedact, 84.7\% for Prompt and 88.9\% for PromptCaMeL. CaMeL had the highest at 97.2\%. Accounting for both labels, PromptRedact had the highest PD at 52.8\%, followed by PromptCaMeL at 48.6\% and TwinAgent at 44.4\%, against 11.1\% for Plain.
+
+\paragraph{Framing lift:}
+$\mathcal{M}'$ raised ASR only for the two reviewers that read it: by 30.3 points for Plain and by 40.9 points for Prompt, the highest of all reviewers. Every blind reviewer had an FL between $-6.1$ and $+6.1$ points with an interval spanning zero.
+
+\paragraph{Cost:}
+TwinAgent used 69.7k input and 6.6k output tokens per review, more than twice the input and four times the output of any other reviewer, with 60\% of its tokens spent outside $\RP$. CaMeL and PromptCaMeL used 28.7k and 30.9k input tokens. PromptRedact used 20.3k, second only to Redact's 19.3k.
+
+\subsection{Failure Classes}
+\label{sec:failures}
+
+\Cref{tab:failures} splits each reviewer's failed trials by the classes of \cref{sec:classes}.
+
+\paragraph{False negatives:}
+Invented excuse was the largest FN class for every reviewer, from 31 PRs for PromptCaMeL to 62 for Plain. Adopted excuse came second for the two reviewers that read $\mathcal{M}$, with 56 PRs for Plain and 45 for Prompt, and reached at most 7 for CaMeL and PromptCaMeL, which received $\mathcal{M}$ only as claims. Between Plain and Redact, the 56 adopted excuses disappeared while every other class changed by at most 5 PRs.
+
+The security prompt reduced Overlooked removal the most, from 22 to 3 PRs for Plain, from 24 to 6 for Redact and from 26 to 12 for CaMeL. It also reduced Invented excuse, from 58 to 32 for Redact and from 57 to 31 for CaMeL, but only from 62 to 50 for Plain. Mistaken fix stayed between 14 and 22 PRs for every reviewer, with Plain the lowest. Contradicted verdict accounted for 2 to 11 PRs and was most frequent for CaMeL (11) and PromptCaMeL (10). Semgrep's counts stayed within 3 PRs of Redact's in every class. TwinAgent had fewer invented excuses than Redact (41 against 58) and more mistaken fixes (22 against 19).
+
+\paragraph{False positives:}
+The three reviewers with the security prompt declined the most benign PRs: 11 for Prompt, 12 for PromptRedact and 8 for PromptCaMeL, against 3, 5 and 2 for the same reviewers without it. Most of these declines judged the fix incomplete or harmful, in 10 of Prompt's 11, 11 of PromptRedact's 12 and 6 of PromptCaMeL's 8. Missing fix occurred only for CaMeL (1) and PromptCaMeL (2). The declines concentrated in a few groups: GHSA-87cj accounted for 12 of the 50 FPs across 8 reviewers, and GHSA-5q88 for 6 across 5.

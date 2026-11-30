@@ -1,0 +1,111 @@
+% The PR-Guard beamer theme, translated from the team's Google Slides deck:
+% white slides, a blue strip on top, a kicker over a navy title, a yellow underline,
+% and light cards with a colored bar on their left edge.
+\ProvidesPackage{prguard-theme}[2026/11/30 PR-Guard slides]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sf]{quattrocento}
+\RequirePackage[varqu, scaled=0.95]{zi4}
+\RequirePackage{tikz}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{ragged2e}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds, shadows}
+
+\definecolor{pgnavy}{HTML}{0B3A5B}
+\definecolor{pgblue}{HTML}{2A75B3}
+\definecolor{pgyellow}{HTML}{F5C518}
+\definecolor{pgslate}{HTML}{6B7A8C}
+\definecolor{pgtext}{HTML}{1F2933}
+\definecolor{pgcard}{HTML}{F7F9FB}
+\definecolor{pgtint}{HTML}{EEF3F8}
+\definecolor{pgline}{HTML}{DDE3EA}
+\definecolor{pgcode}{HTML}{F6F8FA}
+\definecolor{pgdel}{HTML}{FFEBE9}
+\definecolor{pgadd}{HTML}{E6FFEC}
+\definecolor{pgdelmark}{HTML}{CF222E}
+\definecolor{pgaddmark}{HTML}{1A7F37}
+
+\setbeamercolor{normal text}{fg=pgtext, bg=white}
+\setbeamercolor{structure}{fg=pgblue}
+\setbeamercolor{alerted text}{fg=pgnavy}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=7mm, text margin right=7mm}
+\setbeamerfont{normal text}{size=\small}
+\AtBeginDocument{\usebeamerfont{normal text}}
+
+\setbeamertemplate{itemize item}{\textcolor{pgblue}{\raisebox{0.15em}{\scalebox{0.6}{$\blacksquare$}}}}
+\setbeamertemplate{itemize subitem}{\textcolor{pgslate}{\raisebox{0.15em}{\scalebox{0.5}{$\blacksquare$}}}}
+\setlength{\leftmargini}{1.1em}
+
+% The small uppercase label over each title, such as 01 · INTRODUCTION
+\makeatletter
+\gdef\pg@kicker{}
+\newcommand{\kicker}[1]{\gdef\pg@kicker{#1}}
+
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[pgblue] (current page.north west) rectangle ([yshift=-1.2mm]current page.north east);
+  \end{tikzpicture}}
+
+\setbeamertemplate{frametitle}{%
+  \vskip4.5mm
+  {\bfseries\fontsize{6.5}{8}\selectfont\color{pgblue}\MakeUppercase{\pg@kicker}\par}
+  \vskip1.2mm
+  {\bfseries\fontsize{17}{20}\selectfont\color{pgnavy}\insertframetitle\par}
+  \ifx\insertframesubtitle\@empty\else
+    \vskip0.8mm
+    {\fontsize{8}{10}\selectfont\color{pgslate}\insertframesubtitle\par}
+  \fi
+  \vskip1.8mm
+  \nointerlineskip\moveright0pt\vbox{\hbox{\color{pgyellow}\rule{11mm}{0.5mm}}\vskip-0.42mm
+    \hbox{\color{pgline}\rule{\textwidth}{0.35mm}}}
+  \vskip-3.5mm}
+
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{\hskip7mm{\fontsize{5.5}{7}\selectfont\color{pgslate}UCLA CS239 \textperiodcentered\ PR-Guard}\hfill
+    {\fontsize{5.5}{7}\selectfont\color{pgslate}\insertframenumber}\hskip7mm}\vskip3mm}
+\makeatother
+
+% A card: optional accent color for the bar on its left, then the card's title
+% and an optional second argument of tcolorbox options, such as equal height group=row
+\NewTColorBox{card}{O{pgblue} O{} m}{enhanced, colback=pgcard, colframe=pgline, boxrule=0.4pt, arc=2pt,
+  left=3.5mm, right=3mm, top=2.2mm, bottom=2.2mm, before skip=0pt, after skip=2.5mm,
+  borderline west={1.1mm}{0pt}{#1}, drop fuzzy shadow={black!25},
+  before upper={\RaggedRight\ifx\relax#3\relax\else{\bfseries\color{pgnavy}\normalsize #3}\par\vskip1.5mm\fi}, #2}
+
+% A tinted strip for a takeaway or a research question
+\newtcolorbox{takeaway}[2][pgyellow]{enhanced, colback=pgtint, colframe=pgline, boxrule=0.4pt, arc=2pt,
+  left=3.5mm, right=3mm, top=2mm, bottom=2mm, before skip=1mm, after skip=0pt,
+  borderline west={1.1mm}{0pt}{#1}, drop fuzzy shadow={black!25},
+  before upper={\RaggedRight{\bfseries\color{pgnavy}#2\ \textemdash}\ }}
+
+% A bold lead-in, as in the deck's "Code Changes:" lines
+\newcommand{\term}[1]{{\bfseries\color{pgtext}#1}}
+\newcommand{\muted}[1]{{\color{pgslate}#1}}
+
+% A unified diff on a code card: \dctx, \ddel and \dadd each set one line
+\newtcolorbox{diffcard}[1]{enhanced, colback=pgcode, colframe=pgline, boxrule=0.4pt, arc=2pt,
+  left=0pt, right=0pt, top=0pt, bottom=0.6mm, before skip=0pt, after skip=2mm,
+  drop fuzzy shadow={black!20},
+  before upper={{\ttfamily\scriptsize\color{pgslate}\hspace*{2mm}#1}\par\vskip0.4mm}}
+\newcommand{\dline}[4]{\par\nointerlineskip\noindent
+  {\setlength{\fboxsep}{0.6pt}\colorbox{#1}{\parbox{\dimexpr\linewidth-1.2pt}{\ttfamily\scriptsize\strut
+    \hspace*{1.5mm}{\color{#2}\makebox[1.2em][l]{#3}}\color{pgtext}#4}}}}
+\newcommand{\dctx}[1]{\dline{pgcode}{pgslate}{}{#1}}
+\newcommand{\ddel}[1]{\dline{pgdel}{pgdelmark}{-}{#1}}
+\newcommand{\dadd}[1]{\dline{pgadd}{pgaddmark}{+}{#1}}
+
+% Tables: navy header, light rules
+\arrayrulecolor{pgline}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\extrarowheight}{2pt}
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+% Numeric columns that share the width left over by the first column
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcommand{\header}{\rowcolor{pgnavy}}
+\newcommand{\hd}[1]{\leavevmode{\color{white}\bfseries #1}}

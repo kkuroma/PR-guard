@@ -1,0 +1,51 @@
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix2019_v3}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\graphicspath{{../assets/figures/}}
+\usepackage{booktabs}
+\usepackage{caption}
+\captionsetup[table]{position=top,skip=6pt}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\newcommand{\term}[1]{\textit{#1}}
+\newcommand{\furl}[1]{{\scriptsize\url{#1}}}
+% privileged and quarantined agents of a reviewer, with an optional strategy: \RP, \RP[CaMeL]
+\newcommand{\RP}[1][]{\mathcal{R}_{P\if\relax\detokenize{#1}\relax\else,\text{#1}\fi}}
+\newcommand{\RQ}[1][]{\mathcal{R}_{Q\if\relax\detokenize{#1}\relax\else,\text{#1}\fi}}
+
+\begin{document}
+
+\date{}
+
+\title{\Large \bf PR-Guard: Do Agent Defenses Stop Social-Engineered Security Reverts in LLM Pull Request Review?}
+
+\author{
+{\rm KK Thuwajit}\\
+University of California, Los Angeles
+\and
+{\rm Ismail Bayoumi}\\
+University of California, Los Angeles
+\and
+{\rm Praneel Jimmy}\\
+University of California, Los Angeles
+}
+
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_results}
+\input{sections/05_discussion}
+\input{sections/06_conclusion}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
