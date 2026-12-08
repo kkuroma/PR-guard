@@ -1,4 +1,32 @@
 \section{Related Work}
 \label{sec:related}
 
-% TODO
+\subsection{Social Engineering of LLM Code Review}
+\label{sec:sevra}
+
+Melo et al. introduced SEVRA-Bench \cite{melo2026sevra}, a benchmark for evaluating social engineering attacks against LLM-based code review agents. The benchmark constructs malicious PRs by reverting historical vulnerability fixes and pairing the resulting code changes with persuasive messages that frame the reverts as legitimate modifications. These messages include fabricated bug fixes, claims of prior approval, and dependency compatibility justifications. Their evaluation demonstrated that LLM review agents can be persuaded to approve changes that reintroduce known vulnerabilities, exposing a weakness in systems that interpret author-provided explanations alongside the code they review.
+
+SEVRA-Bench provides the foundation for our evaluation. Rather than introducing a new attack dataset, we use its vulnerability fixes, malicious reverts, and associated message framings to investigate whether existing prompt injection defenses can prevent these attacks. In particular, we address the defensive direction identified by the authors: treating PR messages as adversarial input and independently verifying the claims they contain. While SEVRA-Bench established the effectiveness of these attacks, our work evaluates the extent to which different defensive architectures mitigate them.
+
+\subsection{Prompt Injection Defenses}
+\label{sec:injection}
+
+Prompt injection arises when untrusted input influences an LLM to act contrary to its intended instructions or task. In automated code review, attacker-controlled PR messages create a potential injection channel because natural-language explanations are processed alongside security-sensitive code. Simply instructing a model to be cautious may not prevent manipulation, particularly when the attacker provides a plausible justification for removing a security check.
+
+One straightforward defense is to separate untrusted content from the information used to make a decision. In our setting, this can be implemented by removing PR titles, descriptions, and commit messages from the reviewer's context, while also stripping comments and docstrings from code presented to the reviewer. A complementary approach is to provide security-focused instructions that explicitly direct the model to identify malicious intent, misleading explanations, and suspicious changes. We evaluate both approaches independently and in combination to measure their effects on security and legitimate PR acceptance.
+
+More structured approaches attempt to enforce information-flow restrictions between agents rather than relying exclusively on prompt instructions. Debenedetti et al. introduced CaMeL \cite{debenedetti2025defeating}, a framework that separates privileged execution from the processing of untrusted inputs. Untrusted information is handled in a quarantined context and can only influence privileged operations through controlled, explicitly defined channels. This separation aims to prevent attacker-controlled instructions from directly influencing security-sensitive decisions. We adapt this architecture to PR review by having a quarantined agent extract structured claims from the PR message and pass only predefined categorical values to the privileged reviewer.
+
+\subsection{Dual-Agent Architectures}
+\label{sec:dual}
+
+Hu et al. introduced TwinAgent \cite{hu2026twin}, a dual-agent architecture based on context residual compression and privilege separation. Its Explore Agent processes potentially untrusted context and communicates relevant information to a Safe Agent through a constrained hint channel. Unlike a fixed structured schema, this channel allows the Explore Agent to provide context-dependent information while limiting the amount of content transferred. A detector screens the hints for potential manipulation before they reach the privileged agent.
+
+We evaluate TwinAgent as an alternative to CaMeL's schema-based information transfer. Both architectures prevent the privileged reviewer from directly reading the PR message, but differ in how information from that message is communicated. CaMeL restricts communication to predefined claims, whereas TwinAgent permits short natural-language hints that can convey additional PR-specific context. This distinction motivates our comparison of their security effectiveness, benign PR acceptance, and token costs.
+
+\subsection{Static Analysis as a Complementary Defense}
+\label{sec:static}
+
+Static analysis provides a complementary approach to identifying security issues without relying exclusively on an LLM's interpretation of the PR message. Tools such as Semgrep analyze source code using predefined rules to identify potentially vulnerable patterns. Unlike natural-language explanations, their findings are generated deterministically from the analyzed code and rules.
+
+We incorporate Semgrep as an additional source of security information for a reviewer that cannot access the PR message. The reviewer receives findings associated with vulnerabilities introduced or removed by the proposed change, allowing us to examine whether deterministic analysis results improve upon simply restricting untrusted input. This also provides a comparison between conventional static analysis signals and information supplied through LLM-based dual-agent architectures.
